@@ -888,7 +888,318 @@
 </footer>
 
 <script>
-    
+    /* === PLATFORMLY HYBRID BACKEND (JAVA SERVER + GITHUB PAGES STATIC FALLBACK) === */
+    (function () {
+        const nativeFetch = window.fetch.bind(window);
+        const STORAGE_KEY = 'platformly_gh_db_v1';
+        const COACH_META = {
+            '1AC': { capacity: 18, prefix: 'H1', seatKey: 'seats1AC', fareKey: 'fare1AC' },
+            '2AC': { capacity: 36, prefix: 'A1', seatKey: 'seats2AC', fareKey: 'fare2AC' },
+            '3AC': { capacity: 64, prefix: 'B1', seatKey: 'seats3AC', fareKey: 'fare3AC' },
+            'SL':  { capacity: 72, prefix: 'S1', seatKey: 'seatsSL',  fareKey: 'fareSL'  }
+        };
+
+        let dbPromise = null;
+        async function getDB() {
+            const cached = localStorage.getItem(STORAGE_KEY);
+            if (cached) return JSON.parse(cached);
+            if (!dbPromise) {
+                dbPromise = Promise.all([
+                    nativeFetch('./data/stations.json').then(r => r.json()).catch(() => []),
+                    nativeFetch('./data/trains.json').then(r => r.json()).catch(() => []),
+                    nativeFetch('./data/routes.json').then(r => r.json()).catch(() => []),
+                    nativeFetch('./data/bookings.json').then(r => r.json()).catch(() => []),
+                    nativeFetch('./data/reviews.json').then(r => r.json()).catch(() => [])
+                ]).then(([stations, trains, routes, bookings, reviews]) => {
+                    const db = { stations, trains, routes, bookings, reviews };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                    return db;
+                });
+            }
+            return dbPromise;
+        }
+
+        function saveDB(db) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function jsonRes(obj, status = 200) {
+            return new Response(JSON.stringify(obj), {
+                status,
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' }
+            });
+        }
+
+        function computeOccupied(db, trainNo, coachCode, capacity, available) {
+            const meta = COACH_META[coachCode] || COACH_META['3AC'];
+            const occ = new Set();
+            db.bookings.filter(b => b.trainNo === trainNo && b.coach === coachCode && b.status === 'CONFIRMED')
+                .forEach(b => (b.passengerDetails || []).forEach(p => { if (p.seat) occ.add(p.seat); }));
+            const needed = Math.max(0, capacity - available);
+            let cursor = 1;
+            while (occ.size < needed && cursor <= capacity) {
+                occ.add(`${meta.prefix}-${String(cursor).padStart(2, '0')}`);
+                cursor += 2;
+                if (cursor > capacity && occ.size < needed) cursor = 2;
+            }
+            return Array.from(occ);
+        }
+
+        async function handleStaticApi(urlStr, opts = {}) {
+            const u = new URL(urlStr, location.href);
+            const path = u.pathname.replace(/^.*\/api\//, '/api/');
+            const params = u.searchParams;
+            const body = new URLSearchParams(opts.body || '');
+            const db = await getDB();
+
+            if (path === '/api/stations') return jsonRes(db.stations);
+
+            if (path === '/api/trains') {
+                const src = (params.get('source') || '').trim().toLowerCase();
+                const dst = (params.get('destination') || '').trim().toLowerCase();
+                const type = params.get('type') || 'ALL';
+                const pantry = params.get('pantry') === 'true';
+                const via = params.get('via') !== 'false';
+                const sort = params.get('sort') || 'trainNo';
+
+                const viaSet = new Set();
+                if (via && (src || dst)) {
+                    const byTrain = {};
+                    db.routes.forEach(r => (byTrain[r.trainNo] ||= []).push(r));
+                    Object.entries(byTrain).forEach(([tNo, stops]) => {
+                        const sIdx = src ? stops.findIndex(s => s.name.toLowerCase().includes(src) || s.code.toLowerCase().includes(src)) : 0;
+                        const dIdx = dst ? stops.findIndex((s, i) => i > sIdx && (s.name.toLowerCase().includes(dst) || s.code.toLowerCase().includes(dst))) : stops.length - 1;
+                        if (sIdx !== -1 && dIdx !== -1 && (!src || !dst || sIdx < dIdx)) viaSet.add(Number(tNo));
+                    });
+                }
+
+                let list = db.trains.filter(t => {
+                    const direct = (!src || t.source.toLowerCase().includes(src)) && (!dst || t.destination.toLowerCase().includes(dst));
+                    return direct || viaSet.has(t.trainNo);
+                });
+                if (type !== 'ALL') list = list.filter(t => t.trainType.toLowerCase() === type.toLowerCase());
+                if (pantry) list = list.filter(t => t.pantry === 1);
+
+                list.sort((a, b) => {
+                    if (sort === 'fareAsc') return a.fareSL - b.fareSL;
+                    if (sort === 'fareDesc') return b.fare1AC - a.fare1AC;
+                    if (sort === 'rating') return b.rating - a.rating;
+                    if (sort === 'distance') return a.distanceKm - b.distanceKm;
+                    return a.trainNo - b.trainNo;
+                });
+                return jsonRes(list);
+            }
+
+            if (path === '/api/train/route') {
+                const trainNo = Number(params.get('trainNo'));
+                const train = db.trains.find(t => t.trainNo === trainNo);
+                if (!train) return jsonRes({ success: false, message: 'Train not found' }, 404);
+                const stops = db.routes.filter(r => r.trainNo === trainNo).sort((a, b) => a.seq - b.seq);
+                return jsonRes({ success: true, train, stops });
+            }
+
+            if (path === '/api/train/seats') {
+                const trainNo = Number(params.get('trainNo'));
+                const coach = (params.get('coach') || '3AC').toUpperCase();
+                const train = db.trains.find(t => t.trainNo === trainNo);
+                if (!train) return jsonRes({ success: false, message: 'Train not found' }, 404);
+                const meta = COACH_META[coach] || COACH_META['3AC'];
+                const available = train[meta.seatKey];
+                const capacity = Math.max(meta.capacity, available);
+                return jsonRes({
+                    success: true, trainNo, coach, prefix: meta.prefix, capacity, available,
+                    occupied: computeOccupied(db, trainNo, coach, capacity, available)
+                });
+            }
+
+            if (path === '/api/book') {
+                const trainNo = Number(body.get('trainNo'));
+                const coach = (body.get('coach') || '3AC').toUpperCase();
+                const quota = body.get('quota') || 'GENERAL';
+                const meal = body.get('meal') || 'None';
+                const journeyDate = body.get('journeyDate') || new Date().toISOString().slice(0, 10);
+                const requestedSeats = (body.get('selectedSeats') || '').split(',').filter(Boolean);
+                const rawPax = (body.get('passengers') || '').split(';').filter(Boolean);
+
+                const train = db.trains.find(t => t.trainNo === trainNo);
+                if (!train) return jsonRes({ success: false, message: 'Train not found' }, 400);
+                const meta = COACH_META[coach] || COACH_META['3AC'];
+                if (train[meta.seatKey] < rawPax.length) {
+                    return jsonRes({ success: false, message: `Only ${train[meta.seatKey]} seats left in ${coach}.` }, 400);
+                }
+
+                const capacity = Math.max(meta.capacity, train[meta.seatKey]);
+                const occ = new Set(computeOccupied(db, trainNo, coach, capacity, train[meta.seatKey]));
+                const pool = [];
+                for (let s = 1; s <= capacity; s++) {
+                    const lbl = `${meta.prefix}-${String(s).padStart(2, '0')}`;
+                    if (!occ.has(lbl)) pool.push(lbl);
+                }
+
+                const baseFare = train[meta.fareKey];
+                const quotaMult = quota === 'TATKAL' ? 1.15 : 1.0;
+                const mealAdd = (meal === 'Veg Meal' || meal === 'Jain Meal') ? 150 : (meal === 'Non-Veg Meal' ? 180 : 0);
+
+                let totalFare = 0;
+                const pDetails = [];
+                const summaryParts = [];
+
+                rawPax.forEach((entry, idx) => {
+                    const [name, ageStr, gender = 'Other', berth = 'No Preference'] = entry.split('|');
+                    const age = Number(ageStr);
+                    let pFare = baseFare * quotaMult;
+                    if (age < 12) pFare *= 0.50;
+                    else if (age >= 60) pFare *= 0.80;
+                    let indFare = Math.round((pFare * 1.05) * 100) / 100;
+                    if (mealAdd > 0) indFare += Math.round((mealAdd * 1.05) * 100) / 100;
+                    indFare = Math.round(indFare * 100) / 100;
+                    totalFare += indFare;
+
+                    let seat = (requestedSeats[idx] && !occ.has(requestedSeats[idx])) ? requestedSeats[idx] : pool.find(s => !occ.has(s));
+                    occ.add(seat);
+                    pDetails.push({ name, age, gender, berth, seat, fare: indFare });
+                    summaryParts.push(`${name} (${age}/${gender[0].toUpperCase()}) [${seat}]`);
+                });
+
+                totalFare = Math.round(totalFare * 100) / 100;
+                train[meta.seatKey] -= rawPax.length;
+                const pnr = 'PNR' + Math.floor(1000000 + Math.random() * 9000000);
+                const ticket = {
+                    success: true, pnr, trainNo, trainName: train.trainName,
+                    source: train.source, destination: train.destination,
+                    departureTime: train.time, arrivalTime: train.arrivalTime,
+                    coach, count: rawPax.length, passengers: summaryParts.join(' | '),
+                    fare: totalFare, refund: 0, status: 'CONFIRMED', journeyDate, quota, meal,
+                    phone: body.get('contactPhone') || '', email: body.get('contactEmail') || '',
+                    bookedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                    passengerDetails: pDetails
+                };
+                db.bookings.unshift(ticket);
+                saveDB(db);
+                return jsonRes(ticket);
+            }
+
+            if (path === '/api/pnr') {
+                const pnr = (params.get('pnr') || '').trim().toUpperCase();
+                const t = db.bookings.find(b => b.pnr === pnr);
+                return t ? jsonRes({ ...t, success: true }) : jsonRes({ success: false, message: 'Invalid PNR Number: ' + pnr }, 404);
+            }
+
+            if (path === '/api/bookings') return jsonRes(db.bookings);
+
+            if (path === '/api/cancel') {
+                const pnr = (body.get('pnr') || '').trim().toUpperCase();
+                const t = db.bookings.find(b => b.pnr === pnr);
+                if (!t) return jsonRes({ success: false, message: 'Invalid PNR Number: ' + pnr }, 400);
+                if (t.status === 'CANCELLED') return jsonRes({ success: false, message: `Ticket ${pnr} is already cancelled!` }, 400);
+                const refund = Math.round((t.fare * 0.85) * 100) / 100;
+                t.status = 'CANCELLED';
+                t.refund = refund;
+                const train = db.trains.find(tr => tr.trainNo === t.trainNo);
+                const meta = COACH_META[t.coach];
+                if (train && meta) train[meta.seatKey] += t.count;
+                saveDB(db);
+                return jsonRes({ success: true, refund, message: `Ticket ${pnr} Cancelled! All seats restored. Instant Refund: ₹${refund.toFixed(2)} (85% of fare).` });
+            }
+
+            if (path === '/api/stats') {
+                const coachRevenue = { '1AC': 0, '2AC': 0, '3AC': 0, 'SL': 0 };
+                const trainTypes = {};
+                db.trains.forEach(t => trainTypes[t.trainType] = (trainTypes[t.trainType] || 0) + 1);
+                let confirmedBookings = 0, cancelledBookings = 0, confirmedPassengers = 0, totalRevenue = 0, totalRefunds = 0;
+                db.bookings.forEach(b => {
+                    if (b.status === 'CONFIRMED') {
+                        confirmedBookings++;
+                        confirmedPassengers += b.count;
+                        totalRevenue += b.fare;
+                        coachRevenue[b.coach] = (coachRevenue[b.coach] || 0) + b.fare;
+                    } else {
+                        cancelledBookings++;
+                        totalRefunds += b.refund || 0;
+                    }
+                });
+                return jsonRes({
+                    totalTrains: db.trains.length, totalStations: db.stations.length, totalStops: db.routes.length,
+                    confirmedBookings, cancelledBookings, confirmedPassengers, totalRevenue, totalRefunds,
+                    coachRevenue, trainTypes
+                });
+            }
+
+            if (path === '/api/reviews') {
+                if ((opts.method || 'GET').toUpperCase() === 'POST') {
+                    const trainNo = Number(body.get('trainNo'));
+                    const reviewerName = body.get('reviewerName') || 'Passenger';
+                    const rating = Math.max(1, Math.min(5, Number(body.get('rating') || 5)));
+                    const comment = (body.get('comment') || '').trim();
+                    if (!comment) return jsonRes({ success: false, message: 'Comment cannot be empty.' }, 400);
+                    db.reviews.unshift({ id: Date.now(), trainNo, reviewerName, rating, comment, createdAt: new Date().toISOString().slice(0, 10) });
+                    const tRevs = db.reviews.filter(r => r.trainNo === trainNo);
+                    const train = db.trains.find(t => t.trainNo === trainNo);
+                    if (train && tRevs.length) train.rating = Math.round((tRevs.reduce((s, r) => s + r.rating, 0) / tRevs.length) * 10) / 10;
+                    saveDB(db);
+                    return jsonRes({ success: true, message: 'Review submitted!' });
+                }
+                const trainNo = Number(params.get('trainNo'));
+                return jsonRes(trainNo > 0 ? db.reviews.filter(r => r.trainNo === trainNo) : db.reviews.slice(0, 20));
+            }
+
+            if (path === '/api/admin/add-train') {
+                const trainNo = Number(body.get('trainNo'));
+                if (!trainNo || db.trains.some(t => t.trainNo === trainNo)) {
+                    return jsonRes({ success: false, message: 'Invalid or duplicate Train Number.' }, 400);
+                }
+                const source = body.get('source'), destination = body.get('destination');
+                const dep = body.get('departureTime') || '08:00 AM', arr = body.get('arrivalTime') || '04:00 PM';
+                const dist = Number(body.get('distanceKm') || 500);
+                const f3 = Number(body.get('fare3AC') || 1250), fsl = Number(body.get('fareSL') || 650);
+                db.trains.push({
+                    trainNo, trainName: body.get('trainName'), source, destination,
+                    time: dep, arrivalTime: arr, duration: body.get('duration') || '8h 00m',
+                    distanceKm: dist, trainType: body.get('trainType') || 'Superfast',
+                    runningDays: 'Daily', pantry: 1, rating: 4.5,
+                    seats1AC: 10, seats2AC: 20, seats3AC: 36, seatsSL: 48,
+                    fare1AC: Math.round(f3 * 2), fare2AC: Math.round(f3 * 1.4), fare3AC: f3, fareSL: fsl
+                });
+                db.routes.push(
+                    { trainNo, seq: 1, code: source.slice(0, 3).toUpperCase(), name: source, arrival: 'Origin', departure: dep, halt: 0, distance: 0, platform: 1 },
+                    { trainNo, seq: 2, code: destination.slice(0, 3).toUpperCase(), name: destination, arrival: arr, departure: 'Terminates', halt: 0, distance: dist, platform: 1 }
+                );
+                saveDB(db);
+                return jsonRes({ success: true, message: `Train ${trainNo} added!` });
+            }
+
+            if (path === '/api/admin/export') {
+                const confirmed = db.bookings.filter(b => b.status === 'CONFIRMED');
+                const totalRevenue = confirmed.reduce((s, b) => s + b.fare, 0);
+                const confirmedPassengers = confirmed.reduce((s, b) => s + b.count, 0);
+                const csv = ['PNR,TrainNo,Coach,JourneyDate,Quota,Meal,PassengerCount,PassengersAndSeats,TotalFare,Status']
+                    .concat(db.bookings.map(t => `${t.pnr},${t.trainNo},${t.coach},${t.journeyDate},${t.quota},${t.meal},${t.count},"${t.passengers}",${t.fare.toFixed(2)},${t.status}`))
+                    .join('\n');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+                a.download = 'confirmed_chart.csv';
+                a.click();
+                return jsonRes({ success: true, confirmedPassengers, totalRevenue, csvFile: 'confirmed_chart.csv' });
+            }
+
+            return jsonRes({ success: false, message: 'Endpoint not found' }, 404);
+        }
+
+        const useStaticOnly = location.hostname.includes('github.io') || location.protocol === 'file:';
+        window.fetch = async function (input, init) {
+            const url = typeof input === 'string' ? input : input.url;
+            if (url.includes('/api/')) {
+                if (useStaticOnly) return handleStaticApi(url, init);
+                try {
+                    const res = await nativeFetch(input, init);
+                    if (res.ok || res.status === 400 || res.status === 404) return res;
+                } catch (_) {}
+                return handleStaticApi(url, init);
+            }
+            return nativeFetch(input, init);
+        };
+    })();
+
     let cachedTrains = [];
     let cachedStations = [];
     let selectedTrainNo = null;
@@ -1476,7 +1787,7 @@
         const res = await fetch('/api/admin/export');
         const d = await res.json();
         document.getElementById('exportStatusMsg').innerHTML =
-            `<span style="color:var(--green); font-weight:700;">✅ Exported ${d.confirmedPassengers} confirmed passengers (Revenue ₹${Number(d.totalRevenue).toFixed(2)}) to <code>${escHtml(d.csvFile)}</code> on Java server!</span>`;
+            `<span style="color:var(--green); font-weight:700;">✅ Exported ${d.confirmedPassengers} confirmed passengers (Revenue ₹${Number(d.totalRevenue).toFixed(2)}) to <code>${escHtml(d.csvFile)}</code>!</span>`;
     }
 
     async function addNewTrain() {

@@ -1,0 +1,42 @@
+[
+  {
+    "success": true,
+    "pnr": "PNR6510406",
+    "trainNo": 12011,
+    "trainName": "Kalka Shatabdi Express",
+    "source": "New Delhi",
+    "destination": "Chandigarh",
+    "departureTime": "07:40 AM",
+    "arrivalTime": "11:05 AM",
+    "coach": "3AC",
+    "count": 2,
+    "passengers": "Test Adult (30/M) [B1-06] | Test Senior (65/F) [B1-08]",
+    "fare": 1923.39,
+    "refund": 1634.88,
+    "status": "CANCELLED",
+    "journeyDate": "2026-12-20",
+    "quota": "TATKAL",
+    "meal": "Veg Meal",
+    "phone": "9999999999",
+    "email": "test@rail.in",
+    "bookedAt": "2026-12-10 14:36",
+    "passengerDetails": [
+      {
+        "name": "Test Adult",
+        "age": 30,
+        "gender": "Male",
+        "berth": "Lower",
+        "seat": "B1-06",
+        "fare": 1051.05
+      },
+      {
+        "name": "Test Senior",
+        "age": 65,
+        "gender": "Female",
+        "berth": "Lower",
+        "seat": "B1-08",
+        "fare": 872.34
+      }
+    ]
+  }
+]

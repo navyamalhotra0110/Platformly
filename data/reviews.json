@@ -1,0 +1,66 @@
+[
+  {
+    "id": 8,
+    "trainNo": 22477,
+    "reviewerName": "Pooja K.",
+    "rating": 5,
+    "comment": "Reached Katra fresh in 8 hours flat. Very convenient timings.",
+    "createdAt": "2026-12-09"
+  },
+  {
+    "id": 7,
+    "trainNo": 12301,
+    "reviewerName": "Debashish M.",
+    "rating": 4,
+    "comment": "Comfortable 2AC journey, hot dinner served cleanly.",
+    "createdAt": "2026-12-03"
+  },
+  {
+    "id": 6,
+    "trainNo": 12123,
+    "reviewerName": "Karan D.",
+    "rating": 5,
+    "comment": "Iconic Deccan Queen! Fast Pune commute with great onboard snacks.",
+    "createdAt": "2026-12-02"
+  },
+  {
+    "id": 5,
+    "trainNo": 22223,
+    "reviewerName": "Ananya R.",
+    "rating": 5,
+    "comment": "Vistadome views along Konkan railway route were breathtaking.",
+    "createdAt": "2026-12-04"
+  },
+  {
+    "id": 4,
+    "trainNo": 12011,
+    "reviewerName": "Vikram M.",
+    "rating": 5,
+    "comment": "Breakfast service in Shatabdi is unbeatable, arrived 5 mins early!",
+    "createdAt": "2026-12-08"
+  },
+  {
+    "id": 3,
+    "trainNo": 12951,
+    "reviewerName": "Rohan V.",
+    "rating": 5,
+    "comment": "Best overnight train to Mumbai. Clean bedding and punctual arrival.",
+    "createdAt": "2026-12-06"
+  },
+  {
+    "id": 2,
+    "trainNo": 22436,
+    "reviewerName": "Sneha P.",
+    "rating": 5,
+    "comment": "Executive catering and Wi-Fi speed were fantastic throughout.",
+    "createdAt": "2026-12-07"
+  },
+  {
+    "id": 1,
+    "trainNo": 22436,
+    "reviewerName": "Aarav S.",
+    "rating": 5,
+    "comment": "Super smooth ride, spotless coaches and right on time at Varanasi!",
+    "createdAt": "2026-12-05"
+  }
+]

@@ -1,0 +1,322 @@
+[
+  {
+    "code": "AGC",
+    "name": "Agra Cantt",
+    "state": "Uttar Pradesh",
+    "zone": "NCR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "ADI",
+    "name": "Ahmedabad",
+    "state": "Gujarat",
+    "zone": "WR",
+    "platforms": 12,
+    "category": "A1"
+  },
+  {
+    "code": "UMB",
+    "name": "Ambala Cantt",
+    "state": "Haryana",
+    "zone": "NR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "ASR",
+    "name": "Amritsar",
+    "state": "Punjab",
+    "zone": "NR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "SBC",
+    "name": "Bengaluru",
+    "state": "Karnataka",
+    "zone": "SWR",
+    "platforms": 10,
+    "category": "A1"
+  },
+  {
+    "code": "BPL",
+    "name": "Bhopal",
+    "state": "Madhya Pradesh",
+    "zone": "WCR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "BBS",
+    "name": "Bhubaneswar",
+    "state": "Odisha",
+    "zone": "ECoR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "CDG",
+    "name": "Chandigarh",
+    "state": "Chandigarh",
+    "zone": "NR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "MAS",
+    "name": "Chennai",
+    "state": "Tamil Nadu",
+    "zone": "SR",
+    "platforms": 12,
+    "category": "A1"
+  },
+  {
+    "code": "DDN",
+    "name": "Dehradun",
+    "state": "Uttarakhand",
+    "zone": "NR",
+    "platforms": 5,
+    "category": "A"
+  },
+  {
+    "code": "MAO",
+    "name": "Goa (Madgaon)",
+    "state": "Goa",
+    "zone": "KR",
+    "platforms": 3,
+    "category": "A"
+  },
+  {
+    "code": "GHY",
+    "name": "Guwahati",
+    "state": "Assam",
+    "zone": "NFR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "GWL",
+    "name": "Gwalior",
+    "state": "Madhya Pradesh",
+    "zone": "NCR",
+    "platforms": 4,
+    "category": "A1"
+  },
+  {
+    "code": "HYB",
+    "name": "Hyderabad",
+    "state": "Telangana",
+    "zone": "SCR",
+    "platforms": 10,
+    "category": "A1"
+  },
+  {
+    "code": "INDB",
+    "name": "Indore",
+    "state": "Madhya Pradesh",
+    "zone": "WR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "JP",
+    "name": "Jaipur",
+    "state": "Rajasthan",
+    "zone": "NWR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "JAT",
+    "name": "Jammu Tawi",
+    "state": "Jammu & Kashmir",
+    "zone": "NR",
+    "platforms": 3,
+    "category": "A1"
+  },
+  {
+    "code": "JHS",
+    "name": "Jhansi",
+    "state": "Uttar Pradesh",
+    "zone": "NCR",
+    "platforms": 8,
+    "category": "A1"
+  },
+  {
+    "code": "CNB",
+    "name": "Kanpur Central",
+    "state": "Uttar Pradesh",
+    "zone": "NCR",
+    "platforms": 10,
+    "category": "A1"
+  },
+  {
+    "code": "SVDK",
+    "name": "Katra",
+    "state": "Jammu & Kashmir",
+    "zone": "NR",
+    "platforms": 3,
+    "category": "A"
+  },
+  {
+    "code": "ERS",
+    "name": "Kochi",
+    "state": "Kerala",
+    "zone": "SR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "HWH",
+    "name": "Kolkata",
+    "state": "West Bengal",
+    "zone": "ER",
+    "platforms": 23,
+    "category": "A1"
+  },
+  {
+    "code": "KOTA",
+    "name": "Kota",
+    "state": "Rajasthan",
+    "zone": "WCR",
+    "platforms": 4,
+    "category": "A1"
+  },
+  {
+    "code": "LKO",
+    "name": "Lucknow",
+    "state": "Uttar Pradesh",
+    "zone": "NR",
+    "platforms": 9,
+    "category": "A1"
+  },
+  {
+    "code": "LDH",
+    "name": "Ludhiana",
+    "state": "Punjab",
+    "zone": "NR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "MMCT",
+    "name": "Mumbai",
+    "state": "Maharashtra",
+    "zone": "WR",
+    "platforms": 9,
+    "category": "A1"
+  },
+  {
+    "code": "MYS",
+    "name": "Mysuru",
+    "state": "Karnataka",
+    "zone": "SWR",
+    "platforms": 6,
+    "category": "A"
+  },
+  {
+    "code": "NGP",
+    "name": "Nagpur",
+    "state": "Maharashtra",
+    "zone": "CR",
+    "platforms": 8,
+    "category": "A1"
+  },
+  {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "state": "Delhi",
+    "zone": "NR",
+    "platforms": 16,
+    "category": "A1"
+  },
+  {
+    "code": "PNBE",
+    "name": "Patna",
+    "state": "Bihar",
+    "zone": "ECR",
+    "platforms": 10,
+    "category": "A1"
+  },
+  {
+    "code": "PRYJ",
+    "name": "Prayagraj",
+    "state": "Uttar Pradesh",
+    "zone": "NCR",
+    "platforms": 10,
+    "category": "A1"
+  },
+  {
+    "code": "DDU",
+    "name": "Pt DD Upadhyaya",
+    "state": "Uttar Pradesh",
+    "zone": "ECR",
+    "platforms": 8,
+    "category": "A1"
+  },
+  {
+    "code": "PUNE",
+    "name": "Pune",
+    "state": "Maharashtra",
+    "zone": "CR",
+    "platforms": 6,
+    "category": "A1"
+  },
+  {
+    "code": "RNC",
+    "name": "Ranchi",
+    "state": "Jharkhand",
+    "zone": "SER",
+    "platforms": 6,
+    "category": "A"
+  },
+  {
+    "code": "ST",
+    "name": "Surat",
+    "state": "Gujarat",
+    "zone": "WR",
+    "platforms": 4,
+    "category": "A1"
+  },
+  {
+    "code": "TVC",
+    "name": "Thiruvananthapuram",
+    "state": "Kerala",
+    "zone": "SR",
+    "platforms": 5,
+    "category": "A1"
+  },
+  {
+    "code": "UDZ",
+    "name": "Udaipur",
+    "state": "Rajasthan",
+    "zone": "NWR",
+    "platforms": 5,
+    "category": "A"
+  },
+  {
+    "code": "BRC",
+    "name": "Vadodara",
+    "state": "Gujarat",
+    "zone": "WR",
+    "platforms": 7,
+    "category": "A1"
+  },
+  {
+    "code": "BSB",
+    "name": "Varanasi",
+    "state": "Uttar Pradesh",
+    "zone": "NR",
+    "platforms": 9,
+    "category": "A1"
+  },
+  {
+    "code": "BZA",
+    "name": "Vijayawada",
+    "state": "Andhra Pradesh",
+    "zone": "SCR",
+    "platforms": 10,
+    "category": "A1"
+  }
+]
